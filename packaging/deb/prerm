@@ -1,0 +1,23 @@
+#!/bin/sh
+# gpdtool prerm —— 卸载/升级前先让 daemon 走完整 fail-safe，交还控制权。
+set -e
+
+case "$1" in
+  remove|deconfigure|failed-upgrade)
+    # gpdtool quit 触发 Rust 侧 SafetyGuard：ChangeTracker 逆序还原 + 交还 EC 固件控制。
+    if [ -x /usr/bin/gpdtool ] && [ -S /run/gpdtool/daemon.sock ]; then
+      /usr/bin/gpdtool quit >/dev/null 2>&1 || true
+    fi
+
+    if [ -d /run/systemd/system ]; then
+      # ExecStopPost 是进程外 fail-safe，即使上面 quit 失败也会把风扇交还固件。
+      systemctl stop gpdtool.service >/dev/null 2>&1 || true
+      systemctl disable gpdtool.service >/dev/null 2>&1 || true
+    fi
+    ;;
+  upgrade)
+    # 升级不主动停服务：dpkg 以原子替换方式换二进制，服务在下次重启时用新版本。
+    ;;
+esac
+
+exit 0

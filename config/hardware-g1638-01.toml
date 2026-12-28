@@ -1,0 +1,67 @@
+# GPD WIN Max 3 (DMI: G1638-01) 硬件描述
+# 已确认：BMI260 IIO、amdgpu 背光、k10temp/amdgpu hwmon、双风扇 EC 寄存器
+# 待探测：外置风扇模块 / 充电上限 / 背键寄存器（仍保持 None，禁止写 EC）
+#
+# 双风扇寄存器来源：LKML 2026-09 "[PATCH v2 2/2] hwmon: (gpd-fan) Register both fans
+# on the GPD Win 5" —— 社区明确 win5 布局可用于 Win Max 3（待 DMI 条目）：
+#   fan1 duty 0x047A / RPM 0x0478-0x0479
+#   fan2 duty 0x047B / RPM 0x0476-0x0477
+#   duty 写 0 即把该风扇交还 EC 自动控制，pwm_max=244
+# 本机交叉验证：ec-snapshot-idle.bin / ec-snapshot-load.bin 显示
+#   0x047A=0、0x047B=0（EC 自动模式），0x0478/0x0476 稳定在 2600-2700 RPM 区间。
+
+product_name = "G1638-01"
+cpu = "AMD Ryzen AI Max+ 395 / 388 (Strix Halo)"
+
+# 顶层字段必须放在所有 [表] / [[数组表]] 之前，否则 TOML 会把它归到最后一个表内。
+tdp_min_mw = 15000
+tdp_max_mw_ac = 110000
+tdp_max_mw_battery = 45000
+tctl_max_c = 95
+
+[ec_ports]
+addr_port = 0x4E
+data_port = 0x4F
+
+[[fans]]
+name = "fan1-internal"
+rpm_read = 0x0478
+pwm_write = 0x047A
+manual_control_enable = 0x047A
+pwm_max = 244
+rpm_prewrite = []
+
+[[fans]]
+name = "fan2-internal"
+rpm_read = 0x0476
+pwm_write = 0x047B
+manual_control_enable = 0x047B
+pwm_max = 244
+rpm_prewrite = []
+
+[[fans]]
+name = "fan3-external-module"
+pwm_max = 244
+rpm_prewrite = []
+
+[charge_limit]
+min_percent = 50
+max_percent = 100
+
+[back_keys]
+
+[imu]
+iio_name = "bmi260"
+default_scale = 1.0
+
+[[imu.axis_source]]
+channel = 0
+invert = false
+
+[[imu.axis_source]]
+channel = 1
+invert = false
+
+[[imu.axis_source]]
+channel = 2
+invert = false

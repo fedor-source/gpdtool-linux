@@ -1,0 +1,28 @@
+[Unit]
+Description=GPDTool Linux Daemon (GPD WIN Max 3)
+After=systemd-modules-load.service
+Wants=systemd-modules-load.service
+
+[Service]
+Type=simple
+User=root
+# 让 RuntimeDirectory 与 Unix socket 属组为 gpdtool：
+# 加入该组的普通用户无需 root 即可通过 CLI/UI 访问 JSON-RPC。
+# 进程 uid 仍为 root，不削弱 EC / sysfs 访问能力。
+Group=gpdtool
+ExecStart=/usr/bin/gpdtool-daemon
+Restart=on-failure
+RestartSec=2
+# 隔离收敛：禁止提权与共享 /tmp，缩小对系统其他部分的影响面。
+# daemon 的唯一持久化写入面为 /etc/gpdtool（配置）与 RuntimeDirectory=/run/gpdtool；
+# 其余写入均指向 /sys 下本机型专属节点，且退出时会精确还原（见 tracker 模块）。
+NoNewPrivileges=yes
+PrivateTmp=yes
+# 进程外 fail-safe：无论正常停止、SIGTERM 还是 SIGKILL，都把风扇交还 EC 固件自动控制。
+# 兼容 `gpdfan` 与 `gpd_fan*` 两种命名，同时写 pwm1_enable/pwm2_enable=2（自动）。
+ExecStopPost=/bin/sh -c 'for h in /sys/class/hwmon/hwmon*; do n=$(cat "$h/name" 2>/dev/null); case "$n" in gpdfan|gpd_fan*) for p in pwm1_enable pwm2_enable; do [ -f "$h/$p" ] && echo 2 > "$h/$p"; done;; esac; done; rm -f /run/gpdtool/daemon.sock /run/gpdtool/controller-emulated /run/gpdtool/gyro-trigger /run/gpdtool/fps-limit'
+RuntimeDirectory=gpdtool
+RuntimeDirectoryMode=0750
+
+[Install]
+WantedBy=multi-user.target

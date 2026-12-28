@@ -1,0 +1,45 @@
+#!/bin/sh
+# gpdtool postrm —— 精确撤销 postinst 做过的组/成员变更；purge 才删用户配置。
+set -e
+
+STATE=/var/lib/gpdtool
+
+# 撤销组成员与系统组（只碰本包自己创建/加入的那一条记录）
+revoke_group() {
+  if [ -f "$STATE/.deb-added-user" ]; then
+    U="$(cat "$STATE/.deb-added-user" 2>/dev/null || true)"
+    if [ -n "$U" ]; then
+      (gpasswd -d "$U" gpdtool || deluser "$U" gpdtool) >/dev/null 2>&1 || true
+    fi
+    rm -f "$STATE/.deb-added-user"
+  fi
+  if [ -f "$STATE/.deb-created-group" ]; then
+    (delgroup --system gpdtool || groupdel gpdtool) >/dev/null 2>&1 || true
+    rm -f "$STATE/.deb-created-group"
+  fi
+}
+
+case "$1" in
+  remove)
+    revoke_group
+    if [ -d /run/systemd/system ]; then
+      systemctl daemon-reload >/dev/null 2>&1 || true
+    fi
+    echo "gpdtool: 已卸载，用户配置 /etc/gpdtool/ 已保留（purge 才会删除）。"
+    ;;
+  purge)
+    revoke_group
+    # 只删本程序的两个已知配置文件，不用 glob/rm -rf 批量删除。
+    rm -f /etc/gpdtool/hardware.toml /etc/gpdtool/profile.toml
+    rmdir /etc/gpdtool 2>/dev/null || true
+    rm -f "$STATE/.deb-added-user" "$STATE/.deb-created-group"
+    rmdir "$STATE" 2>/dev/null || true
+    if [ -d /run/systemd/system ]; then
+      systemctl daemon-reload >/dev/null 2>&1 || true
+    fi
+    ;;
+  upgrade|failed-upgrade|abort-install|abort-upgrade|disappear)
+    ;;
+esac
+
+exit 0

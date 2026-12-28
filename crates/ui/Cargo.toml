@@ -1,0 +1,15 @@
+[package]
+name = "gpdtool-ui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+serde_json.workspace = true
+gpdtool-core.workspace = true
+gtk4 = "0.9"
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+
+# 编译要求：sudo apt install libgtk-4-dev
+# 在无 GTK4 开发库的环境，workspace 已通过 default-members 排除本 crate

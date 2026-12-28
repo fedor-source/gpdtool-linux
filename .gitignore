@@ -1,0 +1,23 @@
+# Rust 构建产物
+/target/
+**/*.rs.bk
+
+# 离线依赖缓存（由 `cargo vendor` 生成，不入库；见 docs/BUILD.md）
+/vendor/
+
+# 打包产物与本机探测数据
+/dist/
+*.deb
+*.bin
+probe-report*.json
+ec-diff-*.json
+ec-snapshot-*.bin
+
+# 安装脚本的临时原子替换文件
+*.gpdtool-tmp
+
+# 编辑器 / 系统
+.idea/
+.vscode/
+*.swp
+.DS_Store

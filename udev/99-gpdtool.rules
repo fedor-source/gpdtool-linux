@@ -1,0 +1,13 @@
+# GPDTool Linux 可选 udev 规则 —— 默认不安装。
+#
+# 为什么默认不安装：
+#   守护进程以 root 运行，本身可访问 /dev/uinput、/dev/uhid 与 IIO 设备，
+#   完全不需要 udev 规则。旧版本规则把 /dev/uinput、/dev/uhid 的
+#   GROUP 改为 gpdtool、MODE 改为 0660，属于**全局权限改写**，会破坏
+#   ydotool / Steam Input / Handheld Daemon / ydotoold 等依赖默认权限的程序。
+#   为遵守「不对现有操作系统及其他应用造成影响」，已移除这类改写。
+#
+# 若确实需要让非 root 的调试工具读取 BMI260（install.sh --with-udev），
+# 只使用 uaccess 标签：仅为当前登录用户追加 ACL，不改动既有属组/模式，
+# 因此不会影响其他应用对设备节点的既有访问方式。
+SUBSYSTEM=="iio", KERNEL=="iio:device*", ATTR{name}=="bmi260", TAG+="uaccess"

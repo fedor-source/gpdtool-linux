@@ -1,0 +1,23 @@
+Package: gpdtool
+Version: 0.1.0
+Section: utils
+Priority: optional
+Architecture: amd64
+Maintainer: GPDTOOL Linux Contributors <335621775@qq.com>
+Depends: libc6 (>= 2.39), libgcc-s1 (>= 4.2), libglib2.0-0t64 (>= 2.54.0) | libglib2.0-0, libgtk-4-1 (>= 4.0.0), systemd, adduser
+Recommends: ryzenadj
+Suggests: gamescope, mangohud, pipewire, wlr-randr, grim, wvkbd
+Installed-Size: 0
+Description: hardware control panel for GPD WIN Max 3 under Linux
+ GPDTool for Linux is a Rust reimplementation of the Windows GPDTool for the
+ GPD WIN Max 3 (DMI G1638-01). A root systemd daemon owns all hardware access
+ (EC I/O ports 0x4E/0x4F, hwmon, IIO and sysfs) and exposes a line-delimited
+ JSON-RPC 2.0 API over a Unix socket to a GTK4 control panel and a CLI.
+ .
+ It controls TDP/PL1-PL2, fan curves and RPM readout, brightness, volume,
+ refresh rate, FPS limit, OSD and BMI260 gyro-to-gamepad injection. On quit,
+ crash or removal, fan and power control is handed back to the system firmware
+ and every side effect made by this program is rolled back. EC registers that
+ have not been verified on real hardware are never written.
+ .
+ Chinese documentation is installed in /usr/share/doc/gpdtool/.

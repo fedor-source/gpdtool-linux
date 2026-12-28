@@ -1,0 +1,49 @@
+#!/bin/sh
+# gpdtool postinst —— 只做本程序必需的收敛性设置，不自动启用/启动服务。
+set -e
+
+STATE=/var/lib/gpdtool
+
+case "$1" in
+  configure)
+    mkdir -p "$STATE"
+
+    # 系统组：供 /run/gpdtool/daemon.sock (0660 root:gpdtool) 访问控制。
+    # 记录是否由本包创建，postrm 才能精确撤销而不动用户既有的组。
+    if ! getent group gpdtool >/dev/null 2>&1; then
+      (addgroup --system gpdtool || groupadd --system gpdtool) >/dev/null 2>&1 || true
+      if getent group gpdtool >/dev/null 2>&1; then
+        : > "$STATE/.deb-created-group"
+      fi
+    fi
+
+    # 把调用安装命令的桌面用户加入组（CLI/UI 免 root）。
+    # 只记录本次加入的用户，卸载时只撤销这一条成员关系。
+    TARGET="${SUDO_USER:-}"
+    [ -z "$TARGET" ] && TARGET="${USER:-}"
+    if [ -n "$TARGET" ] && [ "$TARGET" != "root" ] && id "$TARGET" >/dev/null 2>&1; then
+      if ! id -nG "$TARGET" | tr ' ' '\n' | grep -qx gpdtool; then
+        if (usermod -aG gpdtool "$TARGET" || adduser "$TARGET" gpdtool) >/dev/null 2>&1; then
+          printf '%s\n' "$TARGET" > "$STATE/.deb-added-user"
+        fi
+      fi
+    fi
+
+    if [ -d /run/systemd/system ]; then
+      systemctl daemon-reload >/dev/null 2>&1 || true
+    fi
+
+    echo "gpdtool: 安装完成（未自动启用/启动服务，开机自启由你决定）"
+    echo "  sudo systemctl enable --now gpdtool   启用并启动"
+    echo "  gpdtool autostart on/off             用 CLI 设置开机自启"
+    echo "  gpdtool-ui                           图形界面"
+    echo "  gpdtool status                       实时状态"
+    echo "  gpdtool quit                         安全退出并交还控制权"
+    echo "  提示：新加入 gpdtool 组需要注销/重新登录（或重启）后生效。"
+    echo "  提示：本 deb 与源码 install.sh 是互斥的两套安装方式，请勿混用。"
+    ;;
+  abort-upgrade|abort-deconfigure|abort-remove|triggered)
+    ;;
+esac
+
+exit 0
