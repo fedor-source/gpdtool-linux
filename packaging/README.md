@@ -79,10 +79,10 @@ sudo apt remove gpdtool                 # 保留 /etc/gpdtool/
 sudo apt purge gpdtool                  # 连同配置一起删除
 ```
 
-## 发布前还需处理的信息
+## 发布信息（已填妥）
 
-- `packaging/deb/control` 的 `Maintainer:` 与 `packaging/deb/copyright` 的 `Upstream-Contact:` 已填为 `335621775@qq.com`
-- 仓库建好后，可在 `packaging/deb/copyright` 补 `Source:` 为实际 GitHub 仓库地址
+- `packaging/deb/control` 的 `Maintainer:` 与 `packaging/deb/copyright` 的 `Upstream-Contact:` 为 `335621775@qq.com`
+- `packaging/deb/copyright` 的 `Source:` 为 `https://github.com/fedor-source/gpdtool-linux`
 - 若改了版本，同步修改 `Cargo.toml` 的 `workspace.package.version`、`packaging/deb/control` 的 `Version`、`packaging/build-deb.sh` 的 `VERSION`、`CHANGELOG.md`
 
 ## 校验

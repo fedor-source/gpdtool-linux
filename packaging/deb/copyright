@@ -1,5 +1,6 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: gpdtool-linux
+Source: https://github.com/fedor-source/gpdtool-linux
 Upstream-Contact: 335621775@qq.com
 
 Files: *
